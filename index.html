@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duty Roster — Night Break Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0f1424;
+    --surface:#1a2038;
+    --surface-2:#222a48;
+    --border:#323b5c;
+    --paper:#f3ecdc;
+    --paper-line:#ded4bb;
+    --ember:#e79552;
+    --ember-dim:#7a5233;
+    --teal:#4bab9c;
+    --text:#eceaf0;
+    --text-mute:#9199b8;
+    --text-on-paper:#332c1f;
+    --text-on-paper-mute:#79705a;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Source Sans 3', sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px 96px;}
+  header{
+    padding:64px 0 40px;
+    border-bottom:1px solid var(--border);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--teal);
+    margin:0 0 14px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:clamp(32px,5vw,50px);
+    line-height:1.05;
+    margin:0 0 16px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    max-width:60ch;
+    color:var(--text-mute);
+    font-size:16px;
+    margin:0;
+  }
+  section{padding:48px 0;border-bottom:1px solid var(--border);}
+  section:last-of-type{border-bottom:none;}
+  h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:22px;
+    font-weight:600;
+    margin:0 0 6px;
+  }
+  .section-sub{color:var(--text-mute);font-size:14px;margin:0 0 28px;}
+
+  /* Live status card */
+  .live-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:28px 28px 24px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:28px;
+    align-items:flex-start;
+  }
+  .live-clock{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:34px;
+    font-weight:500;
+    letter-spacing:.02em;
+    color:var(--ember);
+    min-width:160px;
+  }
+  .live-clock .tz{display:block;font-size:11px;color:var(--text-mute);font-weight:400;margin-top:4px;letter-spacing:.05em;text-transform:uppercase;}
+  .live-groups{flex:1;min-width:240px;display:flex;flex-wrap:wrap;gap:32px;}
+  .live-group h3{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--text-mute);
+    margin:0 0 10px;
+    font-weight:500;
+  }
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:100px;
+    padding:5px 12px 5px 8px;
+    font-size:13px;
+    margin:0 6px 6px 0;
+  }
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0;}
+  .pill.on-break .dot{background:var(--ember);}
+  .empty-note{color:var(--text-mute);font-size:13px;font-style:italic;}
+
+  /* Duty board / timeline */
+  .board{
+    background:var(--paper);
+    border-radius:14px;
+    padding:26px 24px 20px;
+    overflow-x:auto;
+  }
+  .board-axis{
+    display:flex;
+    margin-left:132px;
+    border-bottom:1px solid var(--paper-line);
+    padding-bottom:8px;
+    min-width:520px;
+  }
+  .board-axis span{
+    flex:1;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-on-paper-mute);
+  }
+  .board-row{
+    display:flex;
+    align-items:center;
+    min-height:38px;
+    min-width:520px;
+  }
+  .board-row .name{
+    width:132px;
+    flex-shrink:0;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    font-weight:500;
+    color:var(--text-on-paper);
+  }
+  .board-track{position:relative;flex:1;height:22px;}
+  .board-tile{
+    position:absolute;
+    height:22px;
+    top:0;
+    background:var(--ember);
+    border-radius:5px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:#3a2308;
+    white-space:nowrap;
+    overflow:hidden;
+    padding:0 6px;
+  }
+  .board-note{margin-top:16px;font-size:12.5px;color:var(--text-on-paper-mute);}
+  .tz-footnote{margin-top:16px;font-size:12.5px;color:var(--text-mute);max-width:70ch;}
+
+  /* Table */
+  .schedule-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:20px;
+    flex-wrap:wrap;
+    margin-bottom:22px;
+  }
+  .schedule-head h2{margin-bottom:6px;}
+  .schedule-head .section-sub{margin:0;max-width:52ch;}
+  .tz-toggle{
+    display:inline-flex;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:100px;
+    padding:3px;
+    flex-shrink:0;
+  }
+  .tz-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.05em;
+    background:transparent;
+    border:none;
+    color:var(--text-mute);
+    padding:7px 16px;
+    border-radius:100px;
+    cursor:pointer;
+  }
+  .tz-btn.active{background:var(--ember);color:#3a2308;font-weight:600;}
+  .tz-btn:not(.active):hover{color:var(--text);}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--text-mute);
+    font-weight:500;
+    padding:0 12px 10px 0;
+    border-bottom:1px solid var(--border);
+  }
+  td{
+    padding:12px 12px 12px 0;
+    border-bottom:1px solid var(--border);
+    color:var(--text);
+  }
+  td.mono, th.mono{font-family:'IBM Plex Mono',monospace;}
+  tr:last-child td{border-bottom:none;}
+
+  /* Coverage matrix */
+  .matrix{display:flex;gap:10px;align-items:flex-end;height:160px;margin-bottom:10px;}
+  .matrix-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;}
+  .matrix-bar{
+    width:100%;
+    max-width:48px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:6px 6px 3px 3px;
+    position:relative;
+  }
+  .matrix-bar.peak{border-color:var(--ember);background:var(--ember-dim);}
+  .matrix-count{
+    position:absolute;top:-22px;left:0;right:0;text-align:center;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--text);
+  }
+  .matrix-label{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-mute);}
+
+  footer{padding:40px 0 0;color:var(--text-mute);font-size:13px;}
+  footer a{color:var(--teal);}
+
+  @media (max-width:640px){
+    header{padding:40px 0 32px;}
+    .live-card{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Day Team · Overnight Coverage</p>
+    <h1>Break schedule, staggered</h1>
+    <p>Eight OSRs, one queue. Breaks used to land together around 2am and the backlog would ramp up while no one was watching the floor. This roster spaces every break 30 minutes apart so at most two people are ever out at once — even on Thursdays, when all eight are on shift.</p>
+  </header>
+
+  <section id="live">
+    <h2>Right now</h2>
+    <p class="section-sub">Based on your browser's local clock and day of week — swap in your team's actual timezone if it differs.</p>
+    <div class="live-card">
+      <div class="live-clock">
+        <span id="clockDisplay">--:--</span>
+        <span class="tz" id="dayDisplay">—</span>
+      </div>
+      <div class="live-groups">
+        <div class="live-group">
+          <h3>On shift</h3>
+          <div id="onShiftList"></div>
+        </div>
+        <div class="live-group">
+          <h3>On break</h3>
+          <div id="onBreakList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="timeline">
+    <h2>Tonight's stagger</h2>
+    <p class="section-sub">Every break is one hour (30 min lunch + 30 min case work). Tiles overlap by 30 minutes at the handoff — never more than two people at a time.</p>
+    <div class="board">
+      <div class="board-axis">
+        <span>12am</span><span>1am</span><span>2am</span><span>3am</span><span>4am</span><span>5am</span>
+      </div>
+      <div id="boardRows"></div>
+      <p class="board-note">Widest point covers 12:30am–5:00am. Positions are proportional to that window.</p>
+    </div>
+  </section>
+
+  <section id="schedule">
+    <div class="schedule-head">
+      <div>
+        <h2>Full schedule</h2>
+        <p class="section-sub">Shift, working days, and assigned break window per person — <span id="tzSub">Philippine Time (PHT, UTC+8)</span>.</p>
+      </div>
+      <div class="tz-toggle" role="tablist" aria-label="Choose timezone">
+        <button type="button" class="tz-btn active" data-tz="PHT" role="tab" aria-selected="true">PHT</button>
+        <button type="button" class="tz-btn" data-tz="PST" role="tab" aria-selected="false">PST</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Name</th><th class="mono" id="thShift">Shift (PHT)</th><th id="thDays">Days (PHT)</th><th class="mono" id="thBreak">Break (PHT)</th><th class="mono">Hrs in</th></tr>
+      </thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+    <p class="tz-footnote" id="tzFootnote">All times above are Philippine Time (UTC+8). Toggle to PST (US Pacific, UTC-8) to see the same roster from a US-based team's clock — note that PHT is 16 hours ahead of PST, so overnight PHT shifts land as daytime hours in PST, and Jurenne's midnight-start shift shifts back onto the previous PST calendar day (Tue–Sat in PHT becomes Mon–Fri in PST).</p>
+  </section>
+
+  <section id="coverage">
+    <h2>Headcount by day</h2>
+    <p class="section-sub">How many people are on shift each night. Thursday is the peak — the stagger was built to hold there first.</p>
+    <div class="matrix" id="matrix"></div>
+  </section>
+
+  <footer>
+    Built from a break-stagger plan drafted with Claude. Edit the <code>staff</code> array in this file to add, remove, or retime anyone — everything on this page (clock, timeline, table, and chart) recomputes from that one list.
+  </footer>
+
+</div>
+
+<script>
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// Single source of truth. Add/edit people here.
+const staff = [
+  { name:'Jherson', shiftLabel:'9pm–5am', days:[4,5,6,0,1], startH:21, startM:0, durMin:480, breakInMin:210 },
+  { name:'Neil',    shiftLabel:'9pm–5am', days:[1,2,3,4,5], startH:21, startM:0, durMin:480, breakInMin:240 },
+  { name:'Aljen',   shiftLabel:'10pm–6am', days:[3,4,5,6,0], startH:22, startM:0, durMin:480, breakInMin:210 },
+  { name:'Nomar',   shiftLabel:'10pm–6am', days:[1,2,3,4,5], startH:22, startM:0, durMin:480, breakInMin:240 },
+  { name:'Ken',     shiftLabel:'10pm–6am', days:[2,3,4,5,6], startH:22, startM:0, durMin:480, breakInMin:270 },
+  { name:'JP',      shiftLabel:'10pm–6am', days:[2,3,4,5,6], startH:22, startM:0, durMin:480, breakInMin:300 },
+  { name:'Jel',     shiftLabel:'10pm–6am', days:[0,1,2,3,4], startH:22, startM:0, durMin:480, breakInMin:330 },
+  { name:'Jurenne', shiftLabel:'12am–8am', days:[2,3,4,5,6], startH:0,  startM:0, durMin:480, breakInMin:240 },
+];
+
+const WEEK = 10080; // minutes in a week
+
+function fmtClock12(h, m){
+  const mm = m || 0;
+  const ampm = h < 12 ? 'am' : 'pm';
+  let h12 = h % 12; if (h12 === 0) h12 = 12;
+  return `${h12}:${String(mm).padStart(2,'0')}${ampm}`;
+}
+
+// PHT -> PST is a fixed -16h offset (PHT UTC+8, PST UTC-8, no DST assumed).
+// If the PHT clock-hour is before 16:00, the equivalent PST moment falls on
+// the previous calendar day, so both the day list and hour wrap accordingly.
+function toPacific(startH, days, breakInMin, durMin){
+  const dayShift = startH < 16 ? -1 : 0;
+  const pstStartH = ((startH - 16) % 24 + 24) % 24;
+  const pstDays = days.map(d => ((d + dayShift) % 7 + 7) % 7);
+  const pstEndH = (pstStartH + durMin/60) % 24;
+  const breakStartAbs = pstStartH*60 + breakInMin; // minutes, may exceed 1440
+  return {
+    startH: pstStartH,
+    endH: pstEndH,
+    days: pstDays,
+    shiftLabel: `${fmtClock12(pstStartH,0)}–${fmtClock12(Math.floor(pstEndH))}`,
+    breakLabel: `${fmtClock12(Math.floor(breakStartAbs/60)%24, breakStartAbs%60)}–${fmtClock12(Math.floor((breakStartAbs+60)/60)%24, (breakStartAbs+60)%60)}`,
+  };
+}
+
+function fmtDaysLabel(days){
+  // renders contiguous ranges like "Tue–Sat"
+  const sorted = [...days];
+  const first = DAY_NAMES[sorted[0]];
+  const last = DAY_NAMES[sorted[sorted.length-1]];
+  return sorted.length > 1 ? `${first}–${last}` : first;
+}
+function fmtClock(totalMin){
+  let m = ((totalMin % 1440) + 1440) % 1440;
+  let h = Math.floor(m/60), mm = m%60;
+  const ampm = h < 12 ? 'am' : 'pm';
+  let h12 = h % 12; if (h12 === 0) h12 = 12;
+  return `${h12}:${String(mm).padStart(2,'0')}${ampm}`;
+}
+function within(current, start, dur){
+  const s = ((start % WEEK)+WEEK)%WEEK;
+  const e = s + dur;
+  if (e <= WEEK) return current >= s && current < e;
+  return current >= s || current < (e - WEEK);
+}
+
+// Precompute weekly instances for shift + break, and per-person break start (absolute min-of-day from shift start, used for timeline board)
+staff.forEach(p => {
+  p.breakStartOfDay = p.startH*60 + p.startM + p.breakInMin; // may exceed 1440, that's fine for display math
+  p.breakLabel = `${fmtClock(p.breakStartOfDay)}–${fmtClock(p.breakStartOfDay+60)}`;
+  p.hoursIn = (p.breakInMin/60).toString().replace(/\.0$/,'') + 'h';
+  p.instances = p.days.map(d => ({
+    shiftStart: d*1440 + p.startH*60 + p.startM,
+    shiftDur: p.durMin,
+    breakStart: d*1440 + p.breakStartOfDay,
+  }));
+  p.pst = toPacific(p.startH, p.days, p.breakInMin, p.durMin);
+});
+
+// ---- Full schedule table (toggles between PHT and PST) ----
+const tbody = document.getElementById('scheduleBody');
+const sortedStaff = [...staff].sort((a,b)=>a.breakStartOfDay-b.breakStartOfDay);
+
+function renderScheduleTable(tz){
+  tbody.innerHTML = '';
+  sortedStaff.forEach(p=>{
+    const shift = tz === 'PST' ? p.pst.shiftLabel : p.shiftLabel;
+    const days = tz === 'PST' ? fmtDaysLabel(p.pst.days) : fmtDaysLabel(p.days);
+    const brk = tz === 'PST' ? p.pst.breakLabel : p.breakLabel;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.name}</td><td class="mono">${shift}</td><td>${days}</td><td class="mono">${brk}</td><td class="mono">${p.hoursIn}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function setTimezone(tz){
+  renderScheduleTable(tz);
+  const label = tz === 'PST' ? 'Pacific Time (PST, UTC-8)' : 'Philippine Time (PHT, UTC+8)';
+  document.getElementById('tzSub').textContent = label;
+  ['thShift','thDays','thBreak'].forEach(id=>{
+    const base = { thShift:'Shift', thDays:'Days', thBreak:'Break' }[id];
+    document.getElementById(id).textContent = `${base} (${tz})`;
+  });
+  document.querySelectorAll('.tz-btn').forEach(btn=>{
+    const active = btn.dataset.tz === tz;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true':'false');
+  });
+}
+document.querySelectorAll('.tz-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>setTimezone(btn.dataset.tz));
+});
+setTimezone('PHT');
+
+// ---- Timeline board (12:00am window start to 5:00am window end -> 300 min span) ----
+const WIN_START = 0;    // minutes from midnight
+const WIN_SPAN = 300;   // 5 hours
+const rowsEl = document.getElementById('boardRows');
+[...staff].sort((a,b)=>a.breakStartOfDay-b.breakStartOfDay).forEach(p=>{
+  const left = ((p.breakStartOfDay - WIN_START)/WIN_SPAN)*100;
+  const width = (60/WIN_SPAN)*100;
+  const row = document.createElement('div');
+  row.className = 'board-row';
+  row.innerHTML = `
+    <div class="name">${p.name}</div>
+    <div class="board-track">
+      <div class="board-tile" style="left:${left}%;width:${width}%;">${p.breakLabel}</div>
+    </div>`;
+  rowsEl.appendChild(row);
+});
+
+// ---- Coverage matrix (Mon..Sun, matching real work week reading order) ----
+const order = [1,2,3,4,5,6,0]; // Mon..Sun
+const counts = order.map(d => staff.filter(p=>p.days.includes(d)).length);
+const maxCount = Math.max(...counts);
+const matrixEl = document.getElementById('matrix');
+order.forEach((d,i)=>{
+  const h = (counts[i]/maxCount)*100;
+  const col = document.createElement('div');
+  col.className = 'matrix-col';
+  col.innerHTML = `
+    <div class="matrix-bar${counts[i]===maxCount?' peak':''}" style="height:${h}%;">
+      <div class="matrix-count">${counts[i]}</div>
+    </div>
+    <div class="matrix-label">${DAY_NAMES[d]}</div>`;
+  matrixEl.appendChild(col);
+});
+
+// ---- Live clock + status ----
+function renderLive(){
+  const now = new Date();
+  const curAbs = now.getDay()*1440 + now.getHours()*60 + now.getMinutes();
+  document.getElementById('clockDisplay').textContent =
+    now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  document.getElementById('dayDisplay').textContent = now.toLocaleDateString([], {weekday:'long'});
+
+  const onShift = [], onBreak = [];
+  staff.forEach(p=>{
+    let shiftHit=false, breakHit=false;
+    p.instances.forEach(inst=>{
+      if (within(curAbs, inst.shiftStart, inst.shiftDur)) shiftHit = true;
+      if (within(curAbs, inst.breakStart, 60)) breakHit = true;
+    });
+    if (shiftHit) onShift.push({name:p.name, onBreak:breakHit});
+  });
+
+  const shiftEl = document.getElementById('onShiftList');
+  const breakEl = document.getElementById('onBreakList');
+  shiftEl.innerHTML = onShift.length
+    ? onShift.map(s=>`<span class="pill${s.onBreak?' on-break':''}"><span class="dot"></span>${s.name}</span>`).join('')
+    : '<span class="empty-note">No one scheduled at this hour</span>';
+  const onBreakOnly = onShift.filter(s=>s.onBreak);
+  breakEl.innerHTML = onBreakOnly.length
+    ? onBreakOnly.map(s=>`<span class="pill on-break"><span class="dot"></span>${s.name}</span>`).join('')
+    : '<span class="empty-note">Everyone\'s on the floor</span>';
+}
+renderLive();
+setInterval(renderLive, 15000);
+</script>
+</body>
+</html>
