@@ -250,7 +250,7 @@
   <header>
     <p class="eyebrow">Day Team · Overnight Coverage</p>
     <h1>Break schedule, staggered</h1>
-    <p>Eight OSRs, one queue. Breaks used to land together around 2am and the backlog would ramp up while no one was watching the floor. This roster spaces every break 30 minutes apart so at most two people are ever out at once — even on Thursdays, when all eight are on shift.</p>
+    <p>Nine OSRs, one queue. Breaks used to land together around 2am and the backlog would ramp up while no one was watching the floor. This roster spaces every break 30 minutes apart so at most two people are ever out at once — even on Thursdays, when all nine are on shift.</p>
   </header>
 
   <section id="live">
@@ -282,7 +282,7 @@
         <span>12am</span><span>1am</span><span>2am</span><span>3am</span><span>4am</span><span>5am</span>
       </div>
       <div id="boardRows"></div>
-      <p class="board-note">Widest point covers 12:30am–5:00am. Positions are proportional to that window.</p>
+      <p class="board-note">Widest point covers 12:00am–5:00am. Positions are proportional to that window.</p>
     </div>
   </section>
 
@@ -303,7 +303,7 @@
       </thead>
       <tbody id="scheduleBody"></tbody>
     </table>
-    <p class="tz-footnote" id="tzFootnote">All times above are Philippine Time (UTC+8). Toggle to PST (US Pacific, UTC-8) to see the same roster from a US-based team's clock — note that PHT is 16 hours ahead of PST, so overnight PHT shifts land as daytime hours in PST, and Jurenne's midnight-start shift shifts back onto the previous PST calendar day (Tue–Sat in PHT becomes Mon–Fri in PST).</p>
+    <p class="tz-footnote" id="tzFootnote">All times above are Philippine Time (UTC+8). Toggle to PST (US Pacific, UTC-7 during daylight saving) to see the same roster from a US-based team's clock — note that PHT is 15 hours ahead of Pacific right now, so overnight PHT shifts land as daytime hours in Pacific, and Jurenne's early-morning-start shift shifts back onto the previous Pacific calendar day (Tue–Sat in PHT becomes Mon–Fri in Pacific).</p>
   </section>
 
   <section id="coverage">
@@ -323,6 +323,7 @@ const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 // Single source of truth. Add/edit people here.
 const staff = [
+  { name:'Sienna',  shiftLabel:'9pm–5am', days:[2,3,4,5,6], startH:21, startM:0, durMin:480, breakInMin:180 },
   { name:'Jherson', shiftLabel:'9pm–5am', days:[4,5,6,0,1], startH:21, startM:0, durMin:480, breakInMin:210 },
   { name:'Neil',    shiftLabel:'9pm–5am', days:[1,2,3,4,5], startH:21, startM:0, durMin:480, breakInMin:240 },
   { name:'Aljen',   shiftLabel:'10pm–6am', days:[3,4,5,6,0], startH:22, startM:0, durMin:480, breakInMin:210 },
@@ -330,7 +331,7 @@ const staff = [
   { name:'Ken',     shiftLabel:'10pm–6am', days:[2,3,4,5,6], startH:22, startM:0, durMin:480, breakInMin:270 },
   { name:'JP',      shiftLabel:'10pm–6am', days:[2,3,4,5,6], startH:22, startM:0, durMin:480, breakInMin:300 },
   { name:'Jel',     shiftLabel:'10pm–6am', days:[0,1,2,3,4], startH:22, startM:0, durMin:480, breakInMin:330 },
-  { name:'Jurenne', shiftLabel:'12am–8am', days:[2,3,4,5,6], startH:0,  startM:0, durMin:480, breakInMin:240 },
+  { name:'Jurenne', shiftLabel:'2am–10am', days:[2,3,4,5,6], startH:2,  startM:0, durMin:480, breakInMin:240 },
 ];
 
 const WEEK = 10080; // minutes in a week
@@ -342,12 +343,11 @@ function fmtClock12(h, m){
   return `${h12}:${String(mm).padStart(2,'0')}${ampm}`;
 }
 
-// PHT -> PST is a fixed -16h offset (PHT UTC+8, PST UTC-8, no DST assumed).
-// If the PHT clock-hour is before 16:00, the equivalent PST moment falls on
-// the previous calendar day, so both the day list and hour wrap accordingly.
+// PHT -> Pacific is a fixed -15h offset (PHT is UTC+8; Pacific Daylight Time
+// is UTC-7 for most of the year, a 15h gap — 9pm PHT lands on 6am Pacific).
 function toPacific(startH, days, breakInMin, durMin){
-  const dayShift = startH < 16 ? -1 : 0;
-  const pstStartH = ((startH - 16) % 24 + 24) % 24;
+  const dayShift = startH < 15 ? -1 : 0;
+  const pstStartH = ((startH - 15) % 24 + 24) % 24;
   const pstDays = days.map(d => ((d + dayShift) % 7 + 7) % 7);
   const pstEndH = (pstStartH + durMin/60) % 24;
   const breakStartAbs = pstStartH*60 + breakInMin; // minutes, may exceed 1440
@@ -412,7 +412,7 @@ function renderScheduleTable(tz){
 
 function setTimezone(tz){
   renderScheduleTable(tz);
-  const label = tz === 'PST' ? 'Pacific Time (PST, UTC-8)' : 'Philippine Time (PHT, UTC+8)';
+  const label = tz === 'PST' ? 'Pacific Time (PST, UTC-7)' : 'Philippine Time (PHT, UTC+8)';
   document.getElementById('tzSub').textContent = label;
   ['thShift','thDays','thBreak'].forEach(id=>{
     const base = { thShift:'Shift', thDays:'Days', thBreak:'Break' }[id];
